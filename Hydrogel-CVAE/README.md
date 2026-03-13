@@ -1,0 +1,123 @@
+# Hydrogel-CVAE: Inverse Design of Conducting Biocompatible Hydrogels for Neural Interfaces
+
+**A physics-informed, multi-objective generative machine learning pipeline for the inverse design of soft bio-electronics.**
+
+![Python](https://img.shields.io/badge/Python-3.10-blue)
+![PyTorch](https://img.shields.io/badge/PyTorch-2.0+-EE4C2C.svg?logo=pytorch&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-green.svg)
+![Status](https://img.shields.io/badge/Status-Active%20Development-brightgreen)
+
+## Overview
+
+Designing soft, conducting, biocompatible hydrogels for neural interface applications requires simultaneously optimizing heavily constrained and often competing material properties. This pipeline utilizes a physics-informed generative machine learning approach to solve this multi-objective inverse design problem. By leveraging continuous latent space optimization, the model hallucinates structurally novel, mathematically valid polymer sequences that explicitly target macroscopic physical and biological endpoints.
+
+## Pipeline Architecture
+
+![Architecture](assets/architecture_diagram.png)
+*Figure 1: Full computational pipeline from SELFIES tokenization, through the FNO-bottlenecked C-VAE, to Bayesian optimization and multi-heuristic validation.*
+
+## Key Technical Contributions
+
+*   **FNO1d Bottleneck**: Replaces standard linear layers in the C-VAE latent space with a 1D Fourier Neural Operator (`torch.fft.rfft`), capturing the global frequency correlations essential for macroscopic polymer chain topology.
+*   **Kendall Uncertainty Weighting**: Dynamically balances gradients across a heterogeneous 5-task property loss function (conductivity, elastic modulus, Tg, toxicity, degradability).
+*   **Group SELFIES Tokenization**: Guarantees 100% chemically valid molecular graphs dynamically from the generator, eliminating the need for post-hoc validity filtering.
+*   **DeepChem + Tox21 Surrogate**: Acts as an accelerated in-silico screening lab using a transfer-learning surrogate trained on the Tox21 cytotoxicity database.
+*   **RDKit ETKDG + MMFF94 Workflow**: Mechanically folds 1D output configurations into 3D Newtonian coordinates for export as `.pdb` files.
+*   **[Upcoming] Bayesian Optimization**: Replaces Gaussian random sampling with `BoTorch` multi-objective optimization (qNEHVI) for Pareto-optimal latent space interrogation.
+*   **[Upcoming] GFN2-xTB Refinement**: Introduces semi-empirical quantum conformation generation paired with ALPB aqueous implicit solvation.
+
+## Target Property Space
+
+| Property | Target | Unit | Biological Relevance |
+| :--- | :--- | :--- | :--- |
+| **Conductivity** ($\sigma$) | > 10 | S/m | Matches neural tissue ionic conductivity for seamless signal transduction. |
+| **Elastic Modulus** ($E$) | < 100 | kPa | Tissue-matched softness to mitigate foreign body response (FBR) and scarring. |
+| **Glass Transition** ($T_g$) | < 37 | °C | Ensures the material maintains a pliable, hydrogel phase at human body temperature. |
+| **Toxicity Score** | < 0.2 | Norm. | Strict cytocompatibility threshold derived from DeepChem Tox21 transfer protocols. |
+| **Degradability** | 0.6 – 0.9 | Norm. | Target zone for controlled, safe bio-resorption timelines post-implantation. |
+
+## Repository Structure
+
+```text
+Hydrogel-CVAE/
+├── model_v1.py                 # Core C-VAE, FNO Bottleneck, Multi-Head Decoder
+├── data_processing.py          # HuggingFace Streams, SELFIES Tokenization
+├── validation.py               # DeepChem surrogates and Polymer Safety Heuristics
+├── run_pipeline.py             # End-to-end training and inference execution
+├── generate_3d_structures.py   # RDKit/xTB 3D molecular folding pipeline
+├── inverse_bo.py               # upcoming: Bayesian Optimization over latent space
+├── requirements.txt            # Environment dependencies
+└── assets/                     # Architecture figures and generated data plots
+```
+
+## Installation
+
+```bash
+# 1. Clone the repository
+git clone https://github.com/USERNAME/Hydrogel-CVAE.git
+cd Hydrogel-CVAE
+
+# 2. Create a conda environment
+conda create -n hydrogel_cvae python=3.10 -y
+conda activate hydrogel_cvae
+
+# 3. Install dependencies
+pip install -r requirements.txt
+
+# Note: The codebase automatically detects and accelerates tensors via Apple Silicon (MPS) or NVIDIA (CUDA).
+```
+
+## Usage
+
+### 1. Training the Model
+```bash
+python run_pipeline.py --mode train --epochs 200
+```
+
+### 2. Inverse Design Generation
+```bash
+python run_pipeline.py --mode inverse --conductivity_min 10 --modulus_max 100
+```
+
+### 3. Fold to 3D Structures
+```bash
+python generate_3d_structures.py --input inverse_design_outputs.csv --output_dir structures/
+```
+
+## Example Outputs
+
+![Radar Plot](assets/radar_plot.png)
+*Spider plot demonstrating the simultaneous multi-objective trade-offs (Conductivity vs. Softness vs. Safety) optimized during the generation phase.*
+
+![Sample 3D Structure](assets/sample_structure.png)
+*A computationally folded `.pdb` candidate generated via RDKit ETKDG and optimized prior to output.*
+
+## Scientific Background & References
+
+This implementation extends state-of-the-art methodology at the intersection of AI, material science, and bio-electronics. By substituting generic graph attention mechanisms with Fourier Neural Operators, we overcome the limitations of localized receptive fields when attempting to predict long-range conductivity on macromolecular chains. Furthermore, Uncertainty Weighting allows the simultaneous optimization of wildly divergent units (e.g., Pascals vs. Binary Probabilities) without severe gradient collapse.
+
+1. Kendall, A., Gal, Y. & Cipolla, R. (2018). Multi-Task Learning Using Uncertainty to Weigh Losses for Scene Geometry and Semantics. *CVPR*.
+2. Li, Z. et al. (2021). Fourier Neural Operator for Parametric Partial Differential Equations. *ICLR*.
+3. Krenn, M. et al. (2020). SELFIES: a robust representation of semantically constrained graphs with an explanatory surrogate. *Machine Learning: Science and Technology*.
+4. *RDKit: Open-source cheminformatics*. https://www.rdkit.org
+5. Wu, Z. et al. (2018). MoleculeNet: a benchmark for molecular machine learning. *Chemical Science*. (DeepChem Tox21)
+
+## Roadmap
+
+- [x] FNO1d C-VAE implementation
+- [x] Kendall uncertainty weighting
+- [x] Group SELFIES pipeline
+- [x] DeepChem Tox21 surrogate validation
+- [x] MMFF94 3D conformer generation
+- [ ] BoTorch Bayesian Optimization (`inverse_bo.py`)
+- [ ] GFN2-xTB conformer refinement
+- [ ] Experimental validation collaboration
+- [ ] Benchmark against PolyInfo literature values
+
+## Contact & Collaboration
+
+I am actively seeking research collaborations with experimental materials and neural interface labs. If you work in this space and are interested in applying these computational tools to your data, please reach out.
+
+**Karthik**  
+Email: karth@uw.edu  
+LinkedIn: [LinkedIn Profile](#)

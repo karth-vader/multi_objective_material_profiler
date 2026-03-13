@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Pipeline Architecture - Hydrogel-CVAE</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&display=swap');
+        body {
+            background-color: #0d1117;
+            margin: 0;
+            padding: 40px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #c9d1d9;
+        }
+        svg {
+            width: 100%;
+            max-width: 1750px;
+            font-family: 'IBM Plex Mono', monospace;
+        }
+        .box { rx: 8; ry: 8; stroke-width: 2.5; }
+        .nn { fill: #1f3a5f; stroke: #58a6ff; }
+        .chem { fill: #1a4f2c; stroke: #3fb950; }
+        .opt { fill: #4a2861; stroke: #bc8cff; }
+        .out { fill: #5c3a16; stroke: #d29922; }
+        
+        .pulse-box {
+            animation: pulse 2.5s infinite;
+        }
+        @keyframes pulse {
+            0% { filter: drop-shadow(0 0 0px rgba(88, 166, 255, 0)); }
+            50% { filter: drop-shadow(0 0 18px rgba(88, 166, 255, 0.9)); }
+            100% { filter: drop-shadow(0 0 0px rgba(88, 166, 255, 0)); }
+        }
+
+        text { fill: #c9d1d9; font-size: 14px; text-anchor: middle; dominant-baseline: middle; }
+        .text-bold { font-weight: 600; font-size: 15px; }
+        .title { font-size: 20px; font-weight: 600; text-anchor: start; fill: #8b949e; }
+        
+        .arrow { stroke: #8b949e; stroke-width: 2.5; fill: none; }
+        .arrow-head { fill: #8b949e; }
+    </style>
+</head>
+<body>
+
+<svg viewBox="0 0 1750 500" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" class="arrow-head" />
+        </marker>
+    </defs>
+
+    <!-- Titles -->
+    <text x="50" y="30" class="title">Main Pipeline (Forward Pass)</text>
+    <text x="50" y="180" class="title">Validation &amp; Conformer Generation Pipeline</text>
+    <text x="50" y="330" class="title">Inverse Design Optimization Pipeline</text>
+
+    <!-- Row 1: Main Pipeline -->
+    <rect x="50" y="50" width="160" height="50" class="box chem" />
+    <text x="130" y="75" class="text-bold">SMILES Input</text>
+
+    <path d="M 210 75 L 245 75" class="arrow" marker-end="url(#arrow)" />
+
+    <rect x="250" y="50" width="240" height="50" class="box chem" />
+    <text x="370" y="75" class="text-bold">Group SELFIES Tokenizer</text>
+
+    <path d="M 490 75 L 525 75" class="arrow" marker-end="url(#arrow)" />
+
+    <rect x="530" y="50" width="160" height="50" class="box nn" />
+    <text x="610" y="75" class="text-bold">Encoder (GRU)</text>
+
+    <path d="M 690 75 L 725 75" class="arrow" marker-end="url(#arrow)" />
+
+    <rect x="730" y="50" width="220" height="50" class="box nn pulse-box" />
+    <text x="840" y="75" class="text-bold">FNO1d Bottleneck (FFT)</text>
+
+    <path d="M 950 75 L 985 75" class="arrow" marker-end="url(#arrow)" />
+
+    <rect x="990" y="50" width="160" height="50" class="box out" />
+    <text x="1070" y="75" class="text-bold">Latent Space z</text>
+
+    <!-- Path A (Top) -->
+    <path d="M 1150 75 L 1170 75 L 1170 30 L 1195 30" class="arrow" marker-end="url(#arrow)" />
+    
+    <rect x="1200" y="10" width="230" height="40" class="box nn" />
+    <text x="1315" y="30" class="text-bold">GRU Sequence Decoder</text>
+
+    <path d="M 1430 30 L 1465 30" class="arrow" marker-end="url(#arrow)" />
+
+    <rect x="1470" y="10" width="240" height="40" class="box out" />
+    <text x="1590" y="30" class="text-bold">Generated SELFIES</text>
+
+    <!-- Path B (Bottom) -->
+    <path d="M 1150 75 L 1170 75 L 1170 120 L 1195 120" class="arrow" marker-end="url(#arrow)" />
+
+    <rect x="1200" y="100" width="230" height="40" class="box nn" />
+    <text x="1315" y="120" class="text-bold">Property MLP</text>
+
+    <path d="M 1430 120 L 1465 120" class="arrow" marker-end="url(#arrow)" />
+
+    <rect x="1470" y="100" width="240" height="40" class="box out" />
+    <text x="1590" y="120" class="text-bold">5D Property Vector [σ, E, Tg, Tox, Deg]</text>
+
+
+    <!-- Row 2: Validation Pipeline -->
+    <rect x="50" y="200" width="220" height="50" class="box out" />
+    <text x="160" y="225" class="text-bold">Generated SELFIES</text>
+
+    <path d="M 270 225 L 305 225" class="arrow" marker-end="url(#arrow)" />
+
+    <rect x="310" y="200" width="260" height="50" class="box chem" />
+    <text x="440" y="225" class="text-bold">DeepChem Tox21 Surrogate</text>
+
+    <path d="M 570 225 L 605 225" class="arrow" marker-end="url(#arrow)" />
+
+    <rect x="610" y="200" width="240" height="50" class="box chem" />
+    <text x="730" y="225" class="text-bold">Polymer Safety Filter</text>
+
+    <path d="M 850 225 L 885 225" class="arrow" marker-end="url(#arrow)" />
+
+    <rect x="890" y="200" width="240" height="50" class="box chem" />
+    <text x="1010" y="225" class="text-bold">RDKit ETKDG + MMFF94</text>
+
+    <path d="M 1130 225 L 1165 225" class="arrow" marker-end="url(#arrow)" />
+
+    <rect x="1170" y="200" width="220" height="50" class="box out" />
+    <text x="1280" y="225" class="text-bold">.pdb 3D Structure</text>
+
+
+    <!-- Row 3: Optimization Pipeline -->
+    <rect x="50" y="350" width="180" height="50" class="box out" />
+    <text x="140" y="375" class="text-bold">Latent Space z</text>
+
+    <path d="M 230 375 L 265 375" class="arrow" marker-end="url(#arrow)" />
+
+    <rect x="270" y="350" width="220" height="50" class="box opt" />
+    <text x="380" y="375" class="text-bold">BoTorch qNEHVI BO</text>
+
+    <path d="M 490 375 L 525 375" class="arrow" marker-end="url(#arrow)" />
+
+    <rect x="530" y="350" width="180" height="50" class="box opt" />
+    <text x="620" y="375" class="text-bold">Pareto Front</text>
+
+    <path d="M 710 375 L 745 375" class="arrow" marker-end="url(#arrow)" />
+
+    <rect x="750" y="350" width="220" height="50" class="box out" />
+    <text x="860" y="375" class="text-bold">Optimal Candidates</text>
+
+
+    <!-- Legend -->
+    <rect x="1350" y="280" width="300" height="190" fill="#161b22" stroke="#30363d" rx="8" ry="8" stroke-width="2" />
+    <text x="1370" y="305" style="text-anchor: start;" class="text-bold">Legend</text>
+    
+    <rect x="1370" y="325" width="24" height="24" class="box nn" />
+    <text x="1410" y="337" style="text-anchor: start;">Neural Network</text>
+
+    <rect x="1370" y="365" width="24" height="24" class="box chem" />
+    <text x="1410" y="377" style="text-anchor: start;">Chemistry / Validation</text>
+
+    <rect x="1370" y="405" width="24" height="24" class="box opt" />
+    <text x="1410" y="417" style="text-anchor: start;">Optimization Modeling</text>
+
+    <rect x="1370" y="445" width="24" height="24" class="box out" />
+    <text x="1410" y="457" style="text-anchor: start;">Data &amp; Outputs</text>
+
+</svg>
+
+</body>
+</html>
