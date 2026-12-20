@@ -11,6 +11,44 @@
 
 Designing soft, conducting, biocompatible hydrogels for neural interface applications requires simultaneously optimizing heavily constrained and often competing material properties. This pipeline utilizes a physics-informed generative machine learning approach to solve this multi-objective inverse design problem. By leveraging continuous latent space optimization, the model hallucinates structurally novel, mathematically valid polymer sequences that explicitly target macroscopic physical and biological endpoints.
 
+## Where this came from
+
+I built this in March 2026, the same month I joined the Yang / Baker Lab at UW Materials Science.
+
+It comes out of the clinical side of my work rather than the materials side. I have been a per diem medical
+assistant at the Evergreen Neuroscience Institute since February 2024, assisting 15+ neurologists across 200+
+neurological examinations, and before this project I spent six months in the PEMP Lab in UW Psychiatry doing
+stereotaxic viral injections and cranial implant surgeries on rats. The implant is where those two meet: I had
+put electrodes into tissue and I had sat in on the appointments of people living with neurological disease, and
+the material between the device and the tissue is the part nobody in either room was happy with.
+
+**CHEM 532/432, Graduate Advanced Biochemistry** is what let me think about that as chemistry instead of as
+engineering. Biocompatibility stops being a property a material either has or does not have, and becomes a
+question about what the material does to the things around it.
+
+What changed my approach was realising the properties fight each other. Conductivity, elastic modulus, glass
+transition temperature, cytotoxicity and degradability are not five boxes to tick: making a hydrogel conduct
+better usually makes it stiffer, and stiffer is worse for tissue. So optimising them one at a time is the wrong
+shape of problem. That is why this pipeline does not have five separate objectives bolted together, and instead
+uses Kendall uncertainty weighting to balance the gradients across all five at once, and searches a continuous
+latent space rather than tuning a formulation.
+
+### What I would still want to try
+
+The places where I would reach for someone else's published work:
+
+- a different generative architecture in place of the conditional VAE, on the same five property targets
+- a published structure-property dataset or property predictor in place of my surrogates, especially for
+  conductivity, where my model is the weakest
+- a published search or optimisation method as the baseline my generator is measured against
+- a different polymer representation in place of Group SELFIES
+
+### Honest state
+
+Everything here is computational. No hydrogel has been synthesised, and nothing has been measured on a bench or
+in tissue. The toxicity model is a transfer-learning surrogate trained on Tox21, not a cytotoxicity assay, and
+the generated 3D structures are model output rather than solved structures.
+
 ## Pipeline Architecture
 
 ![Architecture](assets/architecture_diagram.png)
