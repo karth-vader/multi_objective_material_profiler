@@ -49,6 +49,46 @@ Everything here is computational. No hydrogel has been synthesised, and nothing 
 in tissue. The toxicity model is a transfer-learning surrogate trained on Tox21, not a cytotoxicity assay, and
 the generated 3D structures are model output rather than solved structures.
 
+### What is actually wrong with it right now
+
+This project has not failed in an interesting way yet, which is itself the problem with it. Unlike the other
+things I have built, there is no mistake here I found and corrected, because there is nothing it has been
+measured against hard enough to be caught by.
+
+**The generator has no baseline.** This is the one that matters. I can say the model produces valid Group
+SELFIES strings that hit the five property targets according to my own surrogates. I cannot say it does that
+better than random sampling inside the same constraints, or better than Bayesian optimisation over the same
+space, because I have not run either. `inverse_bo.py` is the file where that comparison would go and it is not
+finished. Until it exists, "the model hallucinates structurally novel, mathematically valid polymer sequences"
+describes what the code does, not evidence that the approach is worth using.
+
+**The surrogates are grading their own homework.** Every property target is scored by a model I trained, so a
+generated candidate that scores well has satisfied my predictors rather than reality. Conductivity is the
+weakest of the five, and conductivity is the property the whole neural-interface motivation rests on. Nothing
+has been checked against PolyInfo literature values.
+
+**Five objectives is a claim about the trade-off, and I have not plotted the trade-off.** The argument for
+Kendall uncertainty weighting is that the properties fight each other. Showing that would mean a Pareto front,
+or at least showing that single-objective optimisation of conductivity makes modulus worse by a measurable
+amount. I believe that is true from the literature and from how the training behaves, and I have not
+demonstrated it in this repository.
+
+### What I think comes out of this
+
+The thing I care about is upstream of the model. I have put electrodes into rat brains and I have sat in on
+appointments with people whose implants are failing them, and the material at that boundary is chosen by
+picking a formulation and testing it. What I want is to state the five properties you need, including the ones
+that conflict, and search for something that meets them, with the conflicts handled explicitly rather than by
+compromise after the fact.
+
+Whether a conditional VAE is the right instrument for that I genuinely do not know, and it is the part I would
+most want someone to argue with me about. The framing is what I would defend. The architecture is what I
+happened to be able to build in March 2026.
+
+The honest next step is not a better generator. It is the baseline, and then one measured property from a
+collaborator, on one generated candidate. A single real conductivity measurement would tell me more than
+another objective would.
+
 ## Pipeline Architecture
 
 ![Architecture](assets/architecture_diagram.png)
@@ -68,7 +108,7 @@ the generated 3D structures are model output rather than solved structures.
 
 | Property | Target | Unit | Biological Relevance |
 | :--- | :--- | :--- | :--- |
-| **Conductivity** ($\sigma$) | > 10 | S/m | Matches neural tissue ionic conductivity for seamless signal transduction. |
+| **Conductivity** ($\sigma$) | > 10 | S/m | In the range of neural tissue ionic conductivity. |
 | **Elastic Modulus** ($E$) | < 100 | kPa | Tissue-matched softness to mitigate foreign body response (FBR) and scarring. |
 | **Glass Transition** ($T_g$) | < 37 | °C | Ensures the material maintains a pliable, hydrogel phase at human body temperature. |
 | **Toxicity Score** | < 0.2 | Norm. | Strict cytocompatibility threshold derived from DeepChem Tox21 transfer protocols. |
