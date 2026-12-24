@@ -41,12 +41,14 @@ The places where I would reach for someone else's published work:
 - a published structure-property dataset or property predictor in place of my surrogates, especially for
   conductivity, where my model is the weakest
 - a published search or optimisation method as the baseline my generator is measured against
-- a different polymer representation in place of Group SELFIES
+- a different polymer representation in place of SELFIES
 
 ### Honest state
 
 Everything here is computational. No hydrogel has been synthesised, and nothing has been measured on a bench or
-in tissue. The toxicity model is a transfer-learning surrogate trained on Tox21, not a cytotoxicity assay, and
+in tissue. The model and its surrogates have only been trained on synthetic data: the public polymer dataset was not
+available, so `data_processing.py` falls back to generated property values. The toxicity score is a stand-in fitted to
+those synthetic values. Training it on Tox21 is planned, not done. It is not a cytotoxicity assay either, and
 the generated 3D structures are model output rather than solved structures.
 
 ### What is actually wrong with it right now
@@ -55,7 +57,7 @@ This project has not failed in an interesting way yet, which is itself the probl
 things I have built, there is no mistake here I found and corrected, because there is nothing it has been
 measured against hard enough to be caught by.
 
-**The generator has no baseline.** This is the one that matters. I can say the model produces valid Group
+**The generator has no baseline.** This is the one that matters. I can say the model produces valid
 SELFIES strings that hit the five property targets according to my own surrogates. I cannot say it does that
 better than random sampling inside the same constraints, or better than Bayesian optimisation over the same
 space, because I have not run either. `inverse_bo.py` is the file where that comparison would go and it is not
@@ -91,15 +93,15 @@ another objective would.
 
 ## Pipeline Architecture
 
-![Architecture](assets/architecture_diagram.png)
-*Figure 1: Full computational pipeline from SELFIES tokenization, through the FNO-bottlenecked C-VAE, to Bayesian optimization and multi-heuristic validation.*
+The diagram is in [assets/architecture_diagram.html](assets/architecture_diagram.html) (download it to view).
+*Full computational pipeline from SELFIES tokenization, through the FNO-bottlenecked C-VAE, to Bayesian optimization and multi-heuristic validation.*
 
 ## Key Technical Contributions
 
 *   **FNO1d Bottleneck**: Replaces standard linear layers in the C-VAE latent space with a 1D Fourier Neural Operator (`torch.fft.rfft`), capturing the global frequency correlations essential for macroscopic polymer chain topology.
 *   **Kendall Uncertainty Weighting**: Dynamically balances gradients across a heterogeneous 5-task property loss function (conductivity, elastic modulus, Tg, toxicity, degradability).
-*   **Group SELFIES Tokenization**: Guarantees 100% chemically valid molecular graphs dynamically from the generator, eliminating the need for post-hoc validity filtering.
-*   **DeepChem + Tox21 Surrogate**: Acts as an accelerated in-silico screening lab using a transfer-learning surrogate trained on the Tox21 cytotoxicity database.
+*   **SELFIES Tokenization**: Every generated string decodes to a valid molecular graph by construction. Valid does not mean synthesisable.
+*   **DeepChem Surrogates**: One small regressor per property, including toxicity, trained on synthetic values for now. Transfer learning from Tox21 is planned.
 *   **RDKit ETKDG + MMFF94 Workflow**: Mechanically folds 1D output configurations into 3D Newtonian coordinates for export as `.pdb` files.
 *   **[Upcoming] Bayesian Optimization**: Replaces Gaussian random sampling with `BoTorch` multi-objective optimization (qNEHVI) for Pareto-optimal latent space interrogation.
 *   **[Upcoming] GFN2-xTB Refinement**: Introduces semi-empirical quantum conformation generation paired with ALPB aqueous implicit solvation.
@@ -111,7 +113,7 @@ another objective would.
 | **Conductivity** ($\sigma$) | > 10 | S/m | In the range of neural tissue ionic conductivity. |
 | **Elastic Modulus** ($E$) | < 100 | kPa | Tissue-matched softness to mitigate foreign body response (FBR) and scarring. |
 | **Glass Transition** ($T_g$) | < 37 | °C | Ensures the material maintains a pliable, hydrogel phase at human body temperature. |
-| **Toxicity Score** | < 0.2 | Norm. | Strict cytocompatibility threshold derived from DeepChem Tox21 transfer protocols. |
+| **Toxicity Score** | < 0.2 | Norm. | Chosen cytocompatibility threshold on the normalised surrogate score. |
 | **Degradability** | 0.6 – 0.9 | Norm. | Target zone for controlled, safe bio-resorption timelines post-implantation. |
 
 ## Repository Structure
@@ -132,8 +134,8 @@ Hydrogel-CVAE/
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/USERNAME/Hydrogel-CVAE.git
-cd Hydrogel-CVAE
+git clone https://github.com/karth-vader/multi_objective_material_profiler.git
+cd multi_objective_material_profiler/Hydrogel-CVAE
 
 # 2. Create a conda environment
 conda create -n hydrogel_cvae python=3.10 -y
@@ -164,11 +166,11 @@ python generate_3d_structures.py --input inverse_design_outputs.csv --output_dir
 
 ## Example Outputs
 
-![Radar Plot](assets/radar_plot.png)
+![Radar Plot](spider_plot.png)
 *Spider plot demonstrating the simultaneous multi-objective trade-offs (Conductivity vs. Softness vs. Safety) optimized during the generation phase.*
 
-![Sample 3D Structure](assets/sample_structure.png)
-*A computationally folded `.pdb` candidate generated via RDKit ETKDG and optimized prior to output.*
+Sample 3D structures are in [3d_structures/](3d_structures/).
+*Each is a computationally folded `.pdb` candidate generated via RDKit ETKDG and optimized prior to output.*
 
 ## Scientific Background & References
 
@@ -184,8 +186,10 @@ This implementation extends state-of-the-art methodology at the intersection of 
 
 - [x] FNO1d C-VAE implementation
 - [x] Kendall uncertainty weighting
-- [x] Group SELFIES pipeline
-- [x] DeepChem Tox21 surrogate validation
+- [x] SELFIES pipeline
+- [x] DeepChem surrogates on synthetic data
+- [ ] Real polymer data
+- [ ] Tox21 toxicity surrogate
 - [x] MMFF94 3D conformer generation
 - [ ] BoTorch Bayesian Optimization (`inverse_bo.py`)
 - [ ] GFN2-xTB conformer refinement
@@ -198,4 +202,4 @@ I am actively seeking research collaborations with experimental materials and ne
 
 **Karthik**  
 Email: karth@uw.edu  
-LinkedIn: [LinkedIn Profile](#)
+LinkedIn: [linkedin.com/in/karthikeya-kusuma](https://linkedin.com/in/karthikeya-kusuma)
